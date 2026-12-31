@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: muse-voice
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    envVars:
+      - key: ACCESS_PASSWORD
+        sync: false
