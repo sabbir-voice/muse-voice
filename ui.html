@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Muse Voice — Text to Speech</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg:#101014; --card:#1c1c22; --card2:#23232c; --border:#3a3a44;
+    --text:#f5f5f7; --muted:#a0a0aa; --purple:#7c3aed; --purple2:#a78bfa;
+  }
+  body { background:var(--bg); color:var(--text);
+    font-family:"Segoe UI","Noto Sans Bengali","Hind Siliguri",system-ui,sans-serif;
+    min-height:100vh; padding:28px 36px 60px; }
+  header { display:flex; align-items:center; gap:16px; margin-bottom:6px; }
+  header h1 { font-size:34px; letter-spacing:.2px; }
+  .pro { background:var(--purple); color:#fff; font-weight:700; font-size:14px;
+    padding:6px 18px; border-radius:999px; }
+  .sub { color:var(--muted); font-size:16px; margin-bottom:24px; }
+  .grid { display:grid; grid-template-columns: 1.25fr 1fr; gap:24px; align-items:start; }
+  @media (max-width: 980px){ .grid{ grid-template-columns:1fr; } body{padding:20px;} }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:20px; padding:22px; }
+  .card h2 { font-size:19px; margin-bottom:14px; }
+  textarea { width:100%; min-height:340px; resize:vertical; background:var(--card2);
+    border:1px solid var(--border); border-radius:14px; color:var(--text);
+    font:inherit; font-size:19px; line-height:1.65; padding:18px; outline:none; }
+  textarea:focus { border-color:var(--purple); }
+  .row { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .count { color:var(--muted); font-size:14px; margin-left:auto; }
+  .btn { background:var(--card2); color:var(--text); border:1px solid var(--border);
+    border-radius:10px; padding:9px 16px; font:inherit; font-size:15px; cursor:pointer; }
+  .btn:hover { border-color:var(--purple2); }
+  .voices { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  @media (max-width:560px){ .voices{grid-template-columns:1fr;} }
+  .voice { display:flex; align-items:center; gap:12px; background:var(--card2);
+    border:2px solid var(--border); border-radius:16px; padding:12px 14px; cursor:pointer; }
+  .voice.sel { border-color:var(--purple); background:#262038; }
+  .avatar { width:46px; height:46px; border-radius:50%; flex:0 0 46px;
+    display:flex; align-items:center; justify-content:center;
+    font-size:21px; font-weight:700; color:#fff; }
+  .vname { font-size:17px; font-weight:600; }
+  .vsub { color:var(--muted); font-size:13px; }
+  .star { margin-left:auto; background:none; border:none; cursor:pointer;
+    font-size:22px; color:#55555f; padding:2px 4px; }
+  .star.on { color:#facc15; }
+  .check { color:var(--purple2); font-size:20px; font-weight:700; }
+  .presets { display:flex; gap:8px; flex-wrap:wrap; margin:4px 0 18px; }
+  .preset { background:var(--card2); border:1px solid var(--border); color:var(--text);
+    border-radius:999px; padding:8px 16px; font:inherit; font-size:15px; cursor:pointer; }
+  .preset.sel { background:var(--purple); border-color:var(--purple); color:#fff; }
+  .slider-row { display:grid; grid-template-columns:90px 1fr 64px; align-items:center;
+    gap:12px; margin:12px 0; font-size:15px; }
+  .slider-row output { text-align:right; color:var(--muted); }
+  input[type=range] { width:100%; accent-color:var(--purple); height:6px; }
+  #generate { width:100%; margin-top:20px; background:var(--purple); color:#fff;
+    border:none; border-radius:16px; padding:18px; font:inherit; font-size:21px;
+    font-weight:700; cursor:pointer; }
+  #generate:disabled { opacity:.55; cursor:wait; }
+  .hint { color:var(--muted); font-size:13px; text-align:center; margin-top:10px; }
+  #error { display:none; background:#3b1420; border:1px solid #9f1239; color:#fecdd3;
+    border-radius:14px; padding:16px 20px; margin:20px 0 0; font-size:16px; line-height:1.6; }
+  #player { display:none; margin-top:24px; }
+  #player .row { gap:14px; }
+  #playBtn { width:56px; height:56px; border-radius:50%; border:none; flex:0 0 56px;
+    background:var(--purple); color:#fff; font-size:22px; cursor:pointer; }
+  #seek { flex:1; }
+  .time { color:var(--muted); font-size:14px; white-space:nowrap; }
+  #history { margin-top:24px; }
+  table { width:100%; border-collapse:collapse; font-size:15px; }
+  th { text-align:left; color:var(--muted); font-weight:600; padding:8px 10px;
+    border-bottom:1px solid var(--border); }
+  td { padding:10px; border-bottom:1px solid #26262e; vertical-align:middle; }
+  .hbtn { background:var(--card2); border:1px solid var(--border); color:var(--text);
+    border-radius:8px; padding:6px 11px; font:inherit; font-size:13px; cursor:pointer; margin-right:6px; }
+  .hbtn:hover { border-color:var(--purple2); }
+  .empty { color:var(--muted); padding:18px 10px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Muse Voice</h1>
+  <span class="pro">PRO</span>
+</header>
+<div class="sub">Text to Speech — বাংলা + English + Hindi · internet লাগবে গলা বানাতে</div>
+
+<div class="grid">
+  <section class="card">
+    <h2>লেখা</h2>
+    <textarea id="text" maxlength="5000" placeholder="এখানে লেখা দাও… যেমন: সীমান্তের এক পাশে বাংলাদেশ, অন্য পাশে ভারত।"></textarea>
+    <div class="row" style="margin-top:14px">
+      <button class="btn" id="pasteBtn">Paste</button>
+      <button class="btn" id="clearBtn">Clear</button>
+      <button class="btn" id="importBtn">Import .txt</button>
+      <input type="file" id="fileInput" accept=".txt,text/plain" hidden>
+      <span class="count" id="count">0 / 5000</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Voice</h2>
+    <div class="voices" id="voices"></div>
+    <h2 style="margin-top:24px">Emotion preset</h2>
+    <div class="presets" id="presets"></div>
+    <div class="slider-row"><label>Speed</label>
+      <input type="range" id="speed" min="-50" max="50" value="0"><output id="speedOut">0%</output></div>
+    <div class="slider-row"><label>Pitch</label>
+      <input type="range" id="pitch" min="-50" max="50" value="0"><output id="pitchOut">0Hz</output></div>
+    <div class="slider-row"><label>Volume</label>
+      <input type="range" id="volume" min="-50" max="50" value="0"><output id="volumeOut">0%</output></div>
+    <button id="generate">▶&nbsp; Generate</button>
+    <div class="hint">Ctrl + Enter চাপলেও Generate হবে</div>
+  </section>
+</div>
+
+<div id="error"></div>
+
+<section class="card" id="player">
+  <h2 id="nowName">তৈরি গলা</h2>
+  <div class="row">
+    <button id="playBtn">▶</button>
+    <input type="range" id="seek" min="0" max="1000" value="0">
+    <span class="time" id="timeLabel">0:00 / 0:00</span>
+  </div>
+  <div class="row" style="margin-top:16px">
+    <button class="btn" id="dlBtn">⬇ Download MP3</button>
+    <button class="btn" id="srtBtn">⬇ Download SRT</button>
+  </div>
+</section>
+
+<section class="card" id="history">
+  <h2>History</h2>
+  <div id="historyBody"></div>
+</section>
+
+<audio id="audio" preload="metadata"></audio>
+<script>
+"use strict";
+const VOICES = [
+  {id:"bn-BD-NabanitaNeural", name:"নবনীতা", sub:"বাংলা - মেয়ে", color:"#ec4899"},
+  {id:"bn-BD-PradeepNeural",  name:"প্রদীপ",  sub:"বাংলা - ছেলে", color:"#3b82f6"},
+  {id:"bn-IN-TanishaaNeural", name:"তানিশা",  sub:"বাংলা (ভারত) - মেয়ে", color:"#a855f7"},
+  {id:"bn-IN-BashkarNeural",  name:"ভাস্কর",  sub:"বাংলা (ভারত) - ছেলে", color:"#0ea5e9"},
+  {id:"en-US-AriaNeural",     name:"Aria",    sub:"English - Female", color:"#22c55e"},
+  {id:"en-US-GuyNeural",      name:"Guy",     sub:"English - Male", color:"#f97316"},
+  {id:"en-GB-SoniaNeural",    name:"Sonia",   sub:"English (UK) - Female", color:"#14b8a6"},
+  {id:"en-GB-RyanNeural",     name:"Ryan",    sub:"English (UK) - Male", color:"#eab308"},
+  {id:"hi-IN-SwaraNeural",    name:"স্বরা",   sub:"Hindi - Female", color:"#ef4444"},
+  {id:"hi-IN-MadhurNeural",   name:"মধুর",   sub:"Hindi - Male", color:"#6366f1"}
+];
+const PRESETS = {
+  Normal:{speed:0,pitch:0}, Happy:{speed:8,pitch:12}, Serious:{speed:-6,pitch:-10},
+  Excited:{speed:16,pitch:18}, Calm:{speed:-12,pitch:-6}
+};
+
+// ---------- state ----------
+const $ = id => document.getElementById(id);
+const store = {
+  get(k,d){ try{ const v=localStorage.getItem("musevoice."+k); return v?JSON.parse(v):d; }catch(e){ return d; } },
+  set(k,v){ try{ localStorage.setItem("musevoice."+k, JSON.stringify(v)); }catch(e){} }
+};
+let selectedVoice = store.get("voice", VOICES[0].id);
+let favourites = new Set(store.get("favs", []));
+let current = null; // {blob,url,name,text,voiceName,duration}
+
+// ---------- voice cards ----------
+function renderVoices(){
+  const sorted = [...VOICES].sort((a,b)=>
+    (favourites.has(b.id)?1:0)-(favourites.has(a.id)?1:0));
+  $("voices").innerHTML = "";
+  for (const v of sorted){
+    const div = document.createElement("div");
+    div.className = "voice" + (v.id===selectedVoice ? " sel" : "");
+    div.innerHTML =
+      '<div class="avatar" style="background:'+v.color+'">'+v.name[0]+'</div>'+
+      '<div><div class="vname">'+v.name+'</div><div class="vsub">'+v.sub+'</div></div>'+
+      (v.id===selectedVoice ? '<span class="check">✓</span>' : '')+
+      '<button class="star'+(favourites.has(v.id)?' on':'')+'" title="Favourite">★</button>';
+    div.onclick = () => { selectedVoice = v.id; store.set("voice", v.id); renderVoices(); };
+    div.querySelector(".star").onclick = e => {
+      e.stopPropagation();
+      favourites.has(v.id) ? favourites.delete(v.id) : favourites.add(v.id);
+      store.set("favs", [...favourites]); renderVoices();
+    };
+    $("voices").appendChild(div);
+  }
+}
+
+// ---------- presets + sliders ----------
+function renderPresets(active){
+  $("presets").innerHTML = "";
+  for (const name of Object.keys(PRESETS)){
+    const b = document.createElement("button");
+    b.className = "preset" + (name===active ? " sel" : "");
+    b.textContent = name;
+    b.onclick = () => {
+      $("speed").value = PRESETS[name].speed;
+      $("pitch").value = PRESETS[name].pitch;
+      syncSliders(); renderPresets(name);
+    };
+    $("presets").appendChild(b);
+  }
+}
+function syncSliders(){
+  $("speedOut").textContent = $("speed").value + "%";
+  $("pitchOut").textContent = $("pitch").value + "Hz";
+  $("volumeOut").textContent = $("volume").value + "%";
+  store.set("sliders", {speed:+$("speed").value, pitch:+$("pitch").value, volume:+$("volume").value});
+}
+for (const id of ["speed","pitch","volume"])
+  $(id).addEventListener("input", () => { syncSliders(); renderPresets(null); });
+
+// ---------- text tools ----------
+$("text").addEventListener("input", () =>
+  $("count").textContent = $("text").value.length + " / 5000");
+$("clearBtn").onclick = () => { $("text").value=""; $("text").dispatchEvent(new Event("input")); };
+$("pasteBtn").onclick = async () => {
+  try { $("text").value = (await navigator.clipboard.readText()).slice(0,5000);
+        $("text").dispatchEvent(new Event("input")); }
+  catch(e){ showError("Paste করা গেল না — লেখার জায়গায় click করে Ctrl+V চাপো।"); }
+};
+$("importBtn").onclick = () => $("fileInput").click();
+$("fileInput").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  $("text").value = (await f.text()).slice(0,5000);
+  $("text").dispatchEvent(new Event("input"));
+};
+
+// ---------- helpers ----------
+function showError(msg){ const el=$("error"); el.textContent=msg; el.style.display="block"; }
+function hideError(){ $("error").style.display="none"; }
+const signed = v => (v>=0?"+":"") + v;
+const escapeXml = s => s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+  .replace(/"/g,"&quot;").replace(/'/g,"&apos;")
+  .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,"");
+function splitSentences(text){
+  const out=[]; let cur="";
+  for (const ch of text){
+    cur += ch;
+    if ("।.!?\n".includes(ch)){ const s=cur.trim(); if(s) out.push(s); cur=""; }
+  }
+  const s=cur.trim(); if(s) out.push(s);
+  return out;
+}
+function chunkText(text, maxChars){
+  const chunks=[]; let cur="";
+  for (let s of splitSentences(text)){
+    if (s.length > maxChars){
+      if (cur){ chunks.push(cur); cur=""; }
+      for (let i=0;i<s.length;i+=maxChars) chunks.push(s.slice(i,i+maxChars));
+      continue;
+    }
+    if (cur && cur.length + s.length + 1 > maxChars){ chunks.push(cur); cur=""; }
+    cur = cur ? cur+" "+s : s;
+  }
+  if (cur) chunks.push(cur);
+  return chunks.length ? chunks : [text];
+}
+const uuid = () => (crypto.randomUUID ? crypto.randomUUID().replace(/-/g,"")
+  : [...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,"0")).join(""));
+
+// ---------- TTS via website server ----------
+// The page is served by server.py; the server talks to the voice
+// service with proper Edge headers (a browser page cannot set them).
+// Optional password gate: if the server has ACCESS_PASSWORD set, it
+// answers 401 and we ask once, remember it, and resend with header.
+async function synthesize(text, voice, rate, pitch, volume, onProgress){
+  const send = () => fetch("/tts", {
+    method: "POST",
+    headers: {"Content-Type": "application/json",
+              "X-Access-Password": store.get("accessPassword", "")},
+    body: JSON.stringify({text, voice, rate, pitch, volume})
+  });
+  let resp;
+  try {
+    resp = await send();
+    if (resp.status === 401){
+      const pw = prompt("এই website-এর password দাও:");
+      if (pw === null) throw new Error("password দেওয়া হয়নি।");
+      store.set("accessPassword", pw);
+      resp = await send();
+      if (resp.status === 401){
+        store.set("accessPassword", "");
+        throw new Error("ভুল password। আবার Generate চেপে ঠিক password দাও।");
+      }
+    }
+  } catch(e){
+    if (e.message && e.message.includes("password")) throw e;
+    throw new Error("server-এর সঙ্গে যোগাযোগ হয়নি। internet ঠিক আছে কিনা "
+      + "দেখো, একটু পরে আবার চেষ্টা করো। (" + e.message + ")");
+  }
+  if (!resp.ok){
+    let detail = "HTTP " + resp.status;
+    try { const j = await resp.json(); if (j.error) detail += " — " + j.error; }
+    catch(e){}
+    throw new Error(detail);
+  }
+  const blob = await resp.blob();
+  if (!blob || blob.size === 0) throw new Error("empty-audio");
+  if (onProgress) onProgress(1, 1);
+  return blob;
+}
+
+// ---------- IndexedDB history ----------
+function openDb(){
+  return new Promise((resolve,reject)=>{
+    const req = indexedDB.open("muse-voice", 1);
+    req.onupgradeneeded = () => req.result.createObjectStore("history",{keyPath:"id"});
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+async function dbOp(mode, fn){
+  const db = await openDb();
+  return new Promise((resolve,reject)=>{
+    const tx = db.transaction("history", mode);
+    const req = fn(tx.objectStore("history"));
+    tx.oncomplete = () => resolve(req ? req.result : undefined);
+    tx.onerror = () => reject(tx.error);
+  });
+}
+const historyAdd = item => dbOp("readwrite", s => s.put(item));
+const historyAll = () => dbOp("readonly", s => s.getAll());
+const historyDelete = id => dbOp("readwrite", s => s.delete(id));
+
+// ---------- SRT ----------
+function makeSrt(text, duration){
+  const lines = splitSentences(text);
+  const totalChars = lines.reduce((a,l)=>a+l.length,0) || 1;
+  const ts = s => {
+    const ms = Math.round(s*1000), h = Math.floor(ms/3600000),
+      m = Math.floor(ms%3600000/60000), sec = Math.floor(ms%60000/1000),
+      milli = ms%1000, p=(n,l)=>String(n).padStart(l,"0");
+    return p(h,2)+":"+p(m,2)+":"+p(sec,2)+","+p(milli,3);
+  };
+  let t=0, out="";
+  lines.forEach((line,i)=>{
+    const d = duration * line.length / totalChars;
+    out += (i+1)+"\n"+ts(t)+" --> "+ts(t+d)+"\n"+line+"\n\n";
+    t += d;
+  });
+  return out;
+}
+function download(blob, filename){
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
+}
+const safeName = s => (s||"muse-voice").replace(/[\\/:*?"<>|]/g,"").trim().slice(0,60) || "muse-voice";
+
+// ---------- player ----------
+const audio = $("audio");
+function fmtTime(s){
+  if (!isFinite(s)) return "0:00";
+  return Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");
+}
+function loadCurrent(item){
+  if (current && current.url) URL.revokeObjectURL(current.url);
+  current = item;
+  current.url = URL.createObjectURL(item.blob);
+  audio.src = current.url;
+  $("nowName").textContent = item.name;
+  $("player").style.display = "block";
+  $("playBtn").textContent = "▶";
+}
+$("playBtn").onclick = () => audio.paused ? audio.play() : audio.pause();
+audio.onplay = () => $("playBtn").textContent = "⏸";
+audio.onpause = () => $("playBtn").textContent = "▶";
+audio.ontimeupdate = () => {
+  if (audio.duration) $("seek").value = Math.round(audio.currentTime/audio.duration*1000);
+  $("timeLabel").textContent = fmtTime(audio.currentTime)+" / "+fmtTime(audio.duration);
+};
+audio.onloadedmetadata = () => {
+  if (current && !current.duration) current.duration = audio.duration;
+  $("timeLabel").textContent = "0:00 / "+fmtTime(audio.duration);
+};
+$("seek").oninput = () => {
+  if (audio.duration) audio.currentTime = $("seek").value/1000*audio.duration;
+};
+$("dlBtn").onclick = () => current && download(current.blob, safeName(current.name)+".mp3");
+$("srtBtn").onclick = () => {
+  if (!current) return;
+  const dur = current.duration || audio.duration || 0;
+  download(new Blob([makeSrt(current.text, dur)],{type:"text/plain;charset=utf-8"}),
+           safeName(current.name)+".srt");
+};
+
+// ---------- generate ----------
+async function generate(){
+  hideError();
+  const text = $("text").value.trim();
+  if (!text){ showError("আগে লেখা দাও, তারপর Generate চাপো।"); return; }
+  if (!navigator.onLine){
+    showError("Internet নেই মনে হচ্ছে। Internet চালু করে আবার চেষ্টা করো।"); return;
+  }
+  const btn = $("generate");
+  btn.disabled = true; btn.textContent = "বানাচ্ছি…";
+  try {
+    const voice = VOICES.find(v=>v.id===selectedVoice) || VOICES[0];
+    const blob = await synthesize(text, voice.id,
+      +$("speed").value, +$("pitch").value, +$("volume").value,
+      (done,total)=>{ if (total>1) btn.textContent = "বানাচ্ছি… "+done+"/"+total; });
+    const name = text.split(/\s+/).slice(0,6).join(" ");
+    const item = { id: Date.now()+"-"+uuid().slice(0,8), name, text,
+      voiceName: voice.name, blob, duration: 0, date: Date.now() };
+    loadCurrent(item);
+    audio.play().catch(()=>{});
+    // duration arrives via metadata; save to history once known (or after 1.5s)
+    const save = async () => {
+      item.duration = item.duration || audio.duration || 0;
+      try { await historyAdd(item); renderHistory(); } catch(e){}
+    };
+    if (audio.readyState >= 1) save();
+    else { audio.addEventListener("loadedmetadata", save, {once:true});
+           setTimeout(()=>{ if(!item.saved){ item.saved=true; save(); } }, 2500); }
+  } catch(e){
+    showError("গলা বানানো গেল না। Internet ঠিক আছে কিনা দেখো, তারপর আবার Generate চাপো।"
+      + "\n\nServer যা বলল: " + (e && e.message ? e.message : e));
+  } finally {
+    btn.disabled = false; btn.innerHTML = "▶&nbsp; Generate";
+  }
+}
+$("generate").onclick = generate;
+document.addEventListener("keydown", e => {
+  if ((e.ctrlKey||e.metaKey) && e.key==="Enter") generate();
+});
+
+// ---------- history UI ----------
+async function renderHistory(){
+  let items = [];
+  try { items = (await historyAll()) || []; } catch(e){}
+  items.sort((a,b)=>b.date-a.date);
+  const body = $("historyBody");
+  if (!items.length){
+    body.innerHTML = '<div class="empty">এখনো কিছু বানানো হয়নি। লেখা দিয়ে Generate চাপলেই এখানে জমা হবে।</div>';
+    return;
+  }
+  const rows = items.map(it =>
+    "<tr><td>"+escapeHtml(it.name)+"</td><td>"+escapeHtml(it.voiceName)+"</td>"+
+    "<td>"+fmtTime(it.duration)+"</td>"+
+    "<td>"+new Date(it.date).toLocaleString("bn-BD")+"</td>"+
+    '<td style="white-space:nowrap">'+
+    '<button class="hbtn" data-act="play" data-id="'+it.id+'">▶ শোনো</button>'+
+    '<button class="hbtn" data-act="mp3" data-id="'+it.id+'">MP3</button>'+
+    '<button class="hbtn" data-act="srt" data-id="'+it.id+'">SRT</button>'+
+    '<button class="hbtn" data-act="rename" data-id="'+it.id+'">নাম</button>'+
+    '<button class="hbtn" data-act="del" data-id="'+it.id+'">মুছো</button>'+
+    "</td></tr>").join("");
+  body.innerHTML = "<table><tr><th>নাম</th><th>গলা</th><th>সময়</th><th>তারিখ</th><th></th></tr>"
+    + rows + "</table>";
+  body.querySelectorAll("button[data-act]").forEach(b => b.onclick = async () => {
+    const it = items.find(x=>x.id===b.dataset.id); if (!it) return;
+    if (b.dataset.act==="play"){ loadCurrent({...it}); audio.play().catch(()=>{}); }
+    if (b.dataset.act==="mp3") download(it.blob, safeName(it.name)+".mp3");
+    if (b.dataset.act==="srt")
+      download(new Blob([makeSrt(it.text, it.duration||0)],{type:"text/plain;charset=utf-8"}),
+               safeName(it.name)+".srt");
+    if (b.dataset.act==="rename"){
+      const name = prompt("নতুন নাম দাও:", it.name);
+      if (name && name.trim()){ it.name = name.trim(); await historyAdd(it); renderHistory(); }
+    }
+    if (b.dataset.act==="del"){
+      if (confirm("এই গলাটা মুছে ফেলবে?")){ await historyDelete(it.id); renderHistory(); }
+    }
+  });
+}
+const escapeHtml = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+
+// ---------- init ----------
+(function init(){
+  const sliders = store.get("sliders", null);
+  if (sliders){
+    $("speed").value = sliders.speed; $("pitch").value = sliders.pitch;
+    $("volume").value = sliders.volume;
+  }
+  renderVoices(); renderPresets("Normal"); syncSliders(); renderHistory();
+})();
+</script>
+</body>
+</html>
